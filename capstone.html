@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Flood Monitoring System</title>
+  <style>
+    body { 
+      font-family: Arial; 
+      padding: 20px; 
+      background-color: #f4f8fb;
+    }
+
+    h2, h3 {
+      color: #333;
+    }
+
+    select, input, button { 
+      margin: 5px; 
+      padding: 8px; 
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0056b3;
+    }
+
+    .card {
+      border: 1px solid #ccc;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 8px;
+      background-color: #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    /* Search Result Boxes */
+    .result-box {
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+
+    .success {
+      background-color: #d4edda;
+      color: #155724;
+      border-left: 6px solid green;
+    }
+
+    .error {
+      background-color: #f8d7da;
+      color: #721c24;
+      border-left: 6px solid red;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🌊 Flood Monitoring & Help System (Sylhet)</h2>
+
+<!-- District Selection -->
+<select id="district" onchange="updateUpazila()">
+  <option value="">Select District</option>
+  <option value="Sylhet">Sylhet</option>
+  <option value="Sunamganj">Sunamganj</option>
+  <option value="Habiganj">Habiganj</option>
+  <option value="Moulvibazar">Moulvibazar</option>
+</select>
+
+<!-- Upazila Selection -->
+<select id="upazila">
+  <option value="">Select Upazila</option>
+</select><br>
+
+<input type="number" id="water" placeholder="Water level (cm)"><br>
+
+<select id="status">
+  <option value="Not Helped">Not Helped</option>
+  <option value="Helped">Helped</option>
+</select><br>
+
+<input type="date" id="date"><br>
+
+<button onclick="addFlood()">Submit</button>
+
+<hr>
+
+<h3>🔍 Search Help Status</h3>
+
+<select id="searchDistrict" onchange="updateSearchUpazila()">
+  <option value="">Select District</option>
+  <option value="Sylhet">Sylhet</option>
+  <option value="Sunamganj">Sunamganj</option>
+  <option value="Habiganj">Habiganj</option>
+  <option value="Moulvibazar">Moulvibazar</option>
+</select>
+
+<select id="searchUpazila">
+  <option value="">Select Upazila</option>
+</select>
+
+<button onclick="searchStatus()">Search</button>
+
+<div id="searchResult"></div>
+
+<hr>
+
+<h3>🚨 Places Needing Help</h3>
+<div id="result"></div>
+
+<script>
+
+// District → Upazila Data
+const data = {
+  Sylhet: ["Sylhet Sadar","South Surma","Golapganj","Beanibazar","Kanaighat","Zakiganj","Gowainghat","Jaintiapur","Companiganj","Balaganj","Fenchuganj","Bishwanath","Osmaninagar"],
+  Sunamganj: ["Sunamganj Sadar","Tahirpur","Jamalganj","Bishwamvarpur","Chhatak","Jagannathpur","Derai","Dharamapasha","Dowarabazar","Sulla","Shantiganj"],
+  Habiganj: ["Habiganj Sadar","Madhabpur","Nabiganj","Bahubal","Ajmiriganj","Baniachong","Chunarughat","Lakhai","Shayestaganj"],
+  Moulvibazar: ["Moulvibazar Sadar","Srimangal","Kulaura","Barlekha","Rajnagar","Kamalganj","Juri"]
+};
+
+// Populate Upazila
+function updateUpazila() {
+  let district = document.getElementById("district").value;
+  let upazila = document.getElementById("upazila");
+
+  upazila.innerHTML = "<option>Select Upazila</option>";
+
+  if(data[district]){
+    data[district].forEach(u => {
+      upazila.innerHTML += `<option>${u}</option>`;
+    });
+  }
+}
+
+// Populate Search Upazila
+function updateSearchUpazila() {
+  let district = document.getElementById("searchDistrict").value;
+  let upazila = document.getElementById("searchUpazila");
+
+  upazila.innerHTML = "<option>Select Upazila</option>";
+
+  if(data[district]){
+    data[district].forEach(u => {
+      upazila.innerHTML += `<option>${u}</option>`;
+    });
+  }
+}
+
+// Add / Update Data
+function addFlood() {
+  let district = document.getElementById("district").value;
+  let upazila = document.getElementById("upazila").value;
+  let water = document.getElementById("water").value;
+  let status = document.getElementById("status").value;
+  let date = document.getElementById("date").value;
+
+  if(!district || !upazila || !water || !date){
+    alert("Please fill all fields!");
+    return;
+  }
+
+  let floods = JSON.parse(localStorage.getItem("floodData")) || [];
+
+  let found = floods.find(f => f.upazila === upazila);
+
+  if(found){
+    found.water = water;
+    found.status = status;
+    found.date = date;
+  } else {
+    floods.push({district, upazila, water, status, date});
+  }
+
+  localStorage.setItem("floodData", JSON.stringify(floods));
+
+  displayNotHelped();
+}
+
+// Show NOT helped places
+function displayNotHelped() {
+  let floods = JSON.parse(localStorage.getItem("floodData")) || [];
+  let output = "";
+
+  floods.forEach(f => {
+    if(f.status === "Not Helped"){
+      output += `
+        <div class="card">
+          📍 ${f.upazila} (${f.district})<br>
+          💧 ${f.water} cm<br>
+          🚨 Needs Help
+        </div>
+      `;
+    }
+  });
+
+  document.getElementById("result").innerHTML = output || "All places have received help!";
+}
+
+// Search Status with Color Boxes
+function searchStatus() {
+  let upazila = document.getElementById("searchUpazila").value;
+  let floods = JSON.parse(localStorage.getItem("floodData")) || [];
+
+  let found = floods.find(f => f.upazila === upazila);
+  let resultDiv = document.getElementById("searchResult");
+
+  if(found){
+    if(found.status === "Helped"){
+      resultDiv.innerHTML = `
+        <div class="result-box success">
+          ✅ ${upazila} has received help on ${found.date}
+        </div>
+      `;
+    } else {
+      resultDiv.innerHTML = `
+        <div class="result-box error">
+          ❌ ${upazila} has NOT received help yet
+        </div>
+      `;
+    }
+  } else {
+    resultDiv.innerHTML = `
+      <div class="result-box error">
+        ⚠️ No data available for ${upazila}
+      </div>
+    `;
+  }
+}
+
+// Load default
+window.onload = displayNotHelped;
+
+</script>
+
+</body>
+</html>
